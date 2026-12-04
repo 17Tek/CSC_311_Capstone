@@ -16,15 +16,23 @@ public class UserService {
     }
 
     public User register(String username, String password, String displayName) {
+        requireNotBlank(username, "Username");
+        requireNotBlank(password, "Password");
+        username = username.trim();
         if (users.existsByUsername(username)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Username already taken");
         }
+        if (displayName == null || displayName.isBlank()) {
+            displayName = username;
+        }
         String hash = passwordEncoder.encode(password);
-        return users.save(new User(username, hash, displayName));
+        return users.save(new User(username, hash, displayName.trim()));
     }
 
     public User login(String username, String password) {
-        return users.findByUsername(username)
+        requireNotBlank(username, "Username");
+        requireNotBlank(password, "Password");
+        return users.findByUsername(username.trim())
                 .filter(u -> passwordEncoder.matches(password, u.getPasswordHash()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong username or password"));
     }
@@ -35,8 +43,15 @@ public class UserService {
     }
 
     public User updateDisplayName(Long id, String displayName) {
+        requireNotBlank(displayName, "Display name");
         User user = findById(id);
-        user.setDisplayName(displayName);
+        user.setDisplayName(displayName.trim());
         return users.save(user);
+    }
+
+    private static void requireNotBlank(String value, String field) {
+        if (value == null || value.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, field + " is required");
+        }
     }
 }
