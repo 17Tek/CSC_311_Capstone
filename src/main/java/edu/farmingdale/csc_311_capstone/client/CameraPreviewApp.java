@@ -9,6 +9,8 @@ import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
@@ -17,51 +19,137 @@ import javafx.stage.Stage;
 
 import java.io.ByteArrayInputStream;
 
-/** Test window for the camera */
 public class CameraPreviewApp extends Application {
 
+    private static final String SERVER = "http://localhost:8080";
+
     private final CameraService camera = new JavaCvCameraService();
+    private final CallClient client = new CallClient(SERVER);
+
+    private final Label status = new Label("Log in or sign up to start");
 
     @Override
     public void start(Stage stage) {
-        ImageView videoView = new ImageView();
-        videoView.setFitWidth(640);
-        videoView.setFitHeight(480);
-        videoView.setPreserveRatio(true);
+        ImageView myView = videoView();
+        ImageView partnerView = videoView();
 
-        Label status = new Label("Camera off");
+        TextField username = new TextField();
+        username.setPromptText("Username");
+        PasswordField password = new PasswordField();
+        password.setPromptText("Password");
+        Button loginBtn = new Button("Log in");
+        Button signUpBtn = new Button("Sign up");
+
         Button startBtn = new Button("Start camera");
         Button stopBtn = new Button("Stop camera");
+        Button findBtn = new Button("Find partner");
+        Button nextBtn = new Button("Next");
+        findBtn.setDisable(true);
+        nextBtn.setDisable(true);
+
+        CallClient.Listener callEvents = new CallClient.Listener() {
+            @Override public void onMatched(String partnerName) {
+                Platform.runLater(() -> setStatus("Talking to " + partnerName));
+            }
+            @Override public void onPartnerLeft() {
+                Platform.runLater(() -> {
+                    partnerView.setImage(null);
+                    setStatus("Partner left. Press Find partner or Next");
+                });
+            }
+            @Override public void onPartnerFrame(byte[] jpeg) {
+                Image image = new Image(new ByteArrayInputStream(jpeg));
+                Platform.runLater(() -> partnerView.setImage(image));
+            }
+            @Override public void onDisconnected(String reason) {
+                Platform.runLater(() -> setStatus("Disconnected from server: " + reason));
+            }
+        };
+
+        Runnable afterLogin = () -> {
+            findBtn.setDisable(false);
+            nextBtn.setDisable(false);
+            loginBtn.setDisable(true);
+            signUpBtn.setDisable(true);
+        };
+        loginBtn.setOnAction(e -> authenticate(false, username.getText(), password.getText(), callEvents, afterLogin));
+        signUpBtn.setOnAction(e -> authenticate(true, username.getText(), password.getText(), callEvents, afterLogin));
 
         startBtn.setOnAction(e -> {
-            status.setText("Starting...");
+            setStatus("Starting camera...");
             camera.start(jpegBytes -> {
+                client.sendFrame(jpegBytes);
                 Image image = new Image(new ByteArrayInputStream(jpegBytes));
-                Platform.runLater(() -> {
-                    videoView.setImage(image);
-                    status.setText("Live  (" + jpegBytes.length / 1024 + " KB per frame)");
-                });
+                Platform.runLater(() -> myView.setImage(image));
             });
         });
-
         stopBtn.setOnAction(e -> {
             camera.stop();
-            status.setText("Camera off");
+            myView.setImage(null);
+        });
+        findBtn.setOnAction(e -> {
+            client.findPartner();
+            setStatus("Looking for a partner...");
+        });
+        nextBtn.setOnAction(e -> {
+            partnerView.setImage(null);
+            client.next();
+            setStatus("Looking for a new partner...");
         });
 
-        HBox buttons = new HBox(10, startBtn, stopBtn, status);
-        buttons.setAlignment(Pos.CENTER_LEFT);
+        HBox loginRow = new HBox(10, username, password, loginBtn, signUpBtn);
+        HBox videos = new HBox(10, labeled("You", myView), labeled("Stranger", partnerView));
+        HBox callRow = new HBox(10, startBtn, stopBtn, findBtn, nextBtn, status);
+        loginRow.setAlignment(Pos.CENTER_LEFT);
+        callRow.setAlignment(Pos.CENTER_LEFT);
 
-        VBox root = new VBox(10, videoView, buttons);
+        VBox root = new VBox(10, loginRow, videos, callRow);
         root.setPadding(new Insets(10));
 
-        stage.setTitle("Camera Test");
+        stage.setTitle("Video Chat");
         stage.setScene(new Scene(root));
         stage.show();
     }
 
+    // Runs on a background thread so the window doesn't freeze
+    private void authenticate(boolean signUp, String username, String password,
+                              CallClient.Listener callEvents, Runnable afterLogin) {
+        setStatus(signUp ? "Signing up..." : "Logging in...");
+        Thread.ofVirtual().start(() -> {
+            try {
+                CallClient.LoggedInUser user = signUp
+                        ? client.register(username, password)
+                        : client.login(username, password);
+                client.connect(user.id(), callEvents);
+                Platform.runLater(() -> {
+                    afterLogin.run();
+                    setStatus("Logged in as " + user.displayName() + ". Start your camera and find a partner");
+                });
+            } catch (Exception ex) {
+                Platform.runLater(() -> setStatus("Error: " + ex.getMessage()));
+            }
+        });
+    }
+
+    private void setStatus(String text) { status.setText(text); }
+
+    private static ImageView videoView() {
+        ImageView view = new ImageView();
+        view.setFitWidth(480);
+        view.setFitHeight(360);
+        view.setPreserveRatio(true);
+        return view;
+    }
+
+    private static VBox labeled(String title, ImageView view) {
+        VBox box = new VBox(5, new Label(title), view);
+        box.setMinSize(480, 380);
+        return box;
+    }
+
     @Override
     public void stop() {
-        camera.stop(); // release the webcam when the window closes
+        camera.stop();
+        client.disconnect();
     }
 }

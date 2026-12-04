@@ -3,7 +3,7 @@ spring:
     name: CSC_311_Capstone
 
   datasource:
-    url: jdbc:h2:file:./data/ghostkitchen
+    url: jdbc:h2:file:./data/capstone
     driver-class-name: org.h2.Driver
     username: sa
     password: ""
