@@ -116,7 +116,7 @@ public class CameraPreviewApp extends Application {
 
         // loading background image
         Image backgroundImage = new Image(
-                getClass().getResource("/images/prototype_two.png").toExternalForm()
+                getClass().getResource("/images/prototype_three.png").toExternalForm()
         );
 
         BackgroundImage bg = new BackgroundImage(
