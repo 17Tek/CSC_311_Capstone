@@ -19,7 +19,6 @@ import javafx.stage.Stage;
 
 //for background image
 import javafx.scene.layout.*;
-import javafx.scene.image.Image;
 import javafx.scene.layout.BackgroundImage;
 import javafx.scene.layout.BackgroundPosition;
 import javafx.scene.layout.BackgroundRepeat;
@@ -38,6 +37,10 @@ public class CameraPreviewApp extends Application {
 
     @Override
     public void start(Stage stage) {
+
+        //setting status text to be bold
+        status.setStyle("-fx-font-weight: bold;");
+
         ImageView myView = videoView();
         ImageView partnerView = videoView();
 
