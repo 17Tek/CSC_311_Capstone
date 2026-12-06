@@ -52,6 +52,26 @@ public class CameraPreviewApp extends Application {
         Button stopBtn = new Button("Stop camera");
         Button findBtn = new Button("Find partner");
         Button nextBtn = new Button("Next");
+
+        // buttons are transparent
+        loginBtn.setOpacity(0);
+        signUpBtn.setOpacity(0);
+        startBtn.setOpacity(0);
+        stopBtn.setOpacity(0);
+        findBtn.setOpacity(0);
+        nextBtn.setOpacity(0);
+
+        // text field backgrounds and borders transparent
+        username.setStyle(
+                "-fx-background-color: transparent;" +
+                        "-fx-border-color: transparent;"
+        );
+
+        password.setStyle(
+                "-fx-background-color: transparent;" +
+                        "-fx-border-color: transparent;"
+        );
+
         findBtn.setDisable(true);
         nextBtn.setDisable(true);
 
@@ -106,7 +126,7 @@ public class CameraPreviewApp extends Application {
         });
 
         HBox loginRow = new HBox(10, username, password, loginBtn, signUpBtn);
-        HBox videos = new HBox(10, labeled("You", myView), labeled("Stranger", partnerView));
+        HBox videos = new HBox(10, labeled("", myView), labeled("", partnerView));
         HBox callRow = new HBox(10, startBtn, stopBtn, findBtn, nextBtn, status);
         loginRow.setAlignment(Pos.CENTER_LEFT);
         callRow.setAlignment(Pos.CENTER_LEFT);
