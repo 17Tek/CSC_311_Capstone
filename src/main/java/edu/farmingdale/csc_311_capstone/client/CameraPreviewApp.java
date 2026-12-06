@@ -17,6 +17,14 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
+//for background image
+import javafx.scene.layout.*;
+import javafx.scene.image.Image;
+import javafx.scene.layout.BackgroundImage;
+import javafx.scene.layout.BackgroundPosition;
+import javafx.scene.layout.BackgroundRepeat;
+import javafx.scene.layout.BackgroundSize;
+
 import java.io.ByteArrayInputStream;
 
 public class CameraPreviewApp extends Application {
@@ -105,6 +113,23 @@ public class CameraPreviewApp extends Application {
 
         VBox root = new VBox(10, loginRow, videos, callRow);
         root.setPadding(new Insets(10));
+
+        // loading background image
+        Image backgroundImage = new Image(
+                getClass().getResource("/images/prototype_two.png").toExternalForm()
+        );
+
+        BackgroundImage bg = new BackgroundImage(
+                backgroundImage,
+                BackgroundRepeat.NO_REPEAT,
+                BackgroundRepeat.NO_REPEAT,
+                BackgroundPosition.CENTER,
+                new BackgroundSize(
+                        100, 100, true, true, false, true
+                )
+        );
+
+        root.setBackground(new Background(bg));
 
         stage.setTitle("Video Chat");
         stage.setScene(new Scene(root));
