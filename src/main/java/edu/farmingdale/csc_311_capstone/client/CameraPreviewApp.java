@@ -47,14 +47,13 @@ public class CameraPreviewApp extends Application {
         Button nextBtn = new Button("Next");
         Button chatBtn = new Button("Chat");
 
-        /* Buttons are transparent
+        // Buttons are transparent
         loginBtn.setOpacity(0);
         signUpBtn.setOpacity(0);
         startBtn.setOpacity(0);
         stopBtn.setOpacity(0);
         findBtn.setOpacity(0);
         nextBtn.setOpacity(0);
-        */
 
         // Text field backgrounds and borders transparent
         username.setStyle(
