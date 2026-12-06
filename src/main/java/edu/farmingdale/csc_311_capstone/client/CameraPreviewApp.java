@@ -7,10 +7,7 @@ import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.PasswordField;
-import javafx.scene.control.TextField;
+import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
@@ -55,14 +52,16 @@ public class CameraPreviewApp extends Application {
         Button stopBtn = new Button("Stop camera");
         Button findBtn = new Button("Find partner");
         Button nextBtn = new Button("Next");
+        Button chatBtn = new Button("Chat");
 
-        // buttons are transparent
+        /* buttons are transparent
         loginBtn.setOpacity(0);
         signUpBtn.setOpacity(0);
         startBtn.setOpacity(0);
         stopBtn.setOpacity(0);
         findBtn.setOpacity(0);
         nextBtn.setOpacity(0);
+         */
 
         // text field backgrounds and borders transparent
         username.setStyle(
@@ -77,6 +76,7 @@ public class CameraPreviewApp extends Application {
 
         findBtn.setDisable(true);
         nextBtn.setDisable(true);
+        chatBtn.setDisable(true);
 
         CallClient.Listener callEvents = new CallClient.Listener() {
             @Override public void onMatched(String partnerName) {
@@ -102,6 +102,7 @@ public class CameraPreviewApp extends Application {
             nextBtn.setDisable(false);
             loginBtn.setDisable(true);
             signUpBtn.setDisable(true);
+            chatBtn.setDisable(false);
         };
         loginBtn.setOnAction(e -> authenticate(false, username.getText(), password.getText(), callEvents, afterLogin));
         signUpBtn.setOnAction(e -> authenticate(true, username.getText(), password.getText(), callEvents, afterLogin));
@@ -128,9 +129,11 @@ public class CameraPreviewApp extends Application {
             setStatus("Looking for a new partner...");
         });
 
+        chatBtn.setOnAction(e-> openChatWindow());
+
         HBox loginRow = new HBox(10, username, password, loginBtn, signUpBtn);
         HBox videos = new HBox(10, labeled("", myView), labeled("", partnerView));
-        HBox callRow = new HBox(10, startBtn, stopBtn, findBtn, nextBtn, status);
+        HBox callRow = new HBox(10, startBtn, stopBtn, findBtn, nextBtn, chatBtn, status);
         loginRow.setAlignment(Pos.CENTER_LEFT);
         callRow.setAlignment(Pos.CENTER_LEFT);
 
@@ -199,5 +202,39 @@ public class CameraPreviewApp extends Application {
     public void stop() {
         camera.stop();
         client.disconnect();
+    }
+
+    private void openChatWindow() {
+
+        Stage chatStage = new Stage();
+
+        Label title = new Label("Chat");
+        title.setStyle("-fx-font-weight: bold; -fx-font-size: 18px;");
+
+        TextArea chatMessages = new TextArea();
+        chatMessages.setEditable(false);
+        chatMessages.setWrapText(true);
+        chatMessages.setPromptText("Conversation...");
+
+        TextField messageInput = new TextField();
+        messageInput.setPromptText("Type a message...");
+
+        Button sendBtn = new Button("Send");
+
+        HBox messageRow = new HBox(10, messageInput, sendBtn);
+
+        VBox chatLayout = new VBox(10,
+                title,
+                chatMessages,
+                messageRow
+        );
+
+        chatLayout.setPadding(new Insets(15));
+
+        Scene chatScene = new Scene(chatLayout, 400, 500);
+
+        chatStage.setTitle("Video Chat - Messages");
+        chatStage.setScene(chatScene);
+        chatStage.show();
     }
 }
