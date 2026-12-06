@@ -10,16 +10,8 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
-import javafx.stage.Stage;
-
-//for background image
 import javafx.scene.layout.*;
-import javafx.scene.layout.BackgroundImage;
-import javafx.scene.layout.BackgroundPosition;
-import javafx.scene.layout.BackgroundRepeat;
-import javafx.scene.layout.BackgroundSize;
+import javafx.stage.Stage;
 
 import java.io.ByteArrayInputStream;
 
@@ -31,11 +23,12 @@ public class CameraPreviewApp extends Application {
     private final CallClient client = new CallClient(SERVER);
 
     private final Label status = new Label("Log in or sign up to start");
+    private Stage chatStage;
 
     @Override
     public void start(Stage stage) {
 
-        //setting status text to be bold
+        // Setting status text to be bold
         status.setStyle("-fx-font-weight: bold;");
 
         ImageView myView = videoView();
@@ -54,16 +47,16 @@ public class CameraPreviewApp extends Application {
         Button nextBtn = new Button("Next");
         Button chatBtn = new Button("Chat");
 
-        /* buttons are transparent
+        /* Buttons are transparent
         loginBtn.setOpacity(0);
         signUpBtn.setOpacity(0);
         startBtn.setOpacity(0);
         stopBtn.setOpacity(0);
         findBtn.setOpacity(0);
         nextBtn.setOpacity(0);
-         */
+        */
 
-        // text field backgrounds and borders transparent
+        // Text field backgrounds and borders transparent
         username.setStyle(
                 "-fx-background-color: transparent;" +
                         "-fx-border-color: transparent;"
@@ -79,21 +72,32 @@ public class CameraPreviewApp extends Application {
         chatBtn.setDisable(true);
 
         CallClient.Listener callEvents = new CallClient.Listener() {
-            @Override public void onMatched(String partnerName) {
-                Platform.runLater(() -> setStatus("Talking to " + partnerName));
+            @Override
+            public void onMatched(String partnerName) {
+                Platform.runLater(() ->
+                        setStatus("Talking to " + partnerName)
+                );
             }
-            @Override public void onPartnerLeft() {
+
+            @Override
+            public void onPartnerLeft() {
                 Platform.runLater(() -> {
                     partnerView.setImage(null);
                     setStatus("Partner left. Press Find partner or Next");
                 });
             }
-            @Override public void onPartnerFrame(byte[] jpeg) {
+
+            @Override
+            public void onPartnerFrame(byte[] jpeg) {
                 Image image = new Image(new ByteArrayInputStream(jpeg));
                 Platform.runLater(() -> partnerView.setImage(image));
             }
-            @Override public void onDisconnected(String reason) {
-                Platform.runLater(() -> setStatus("Disconnected from server: " + reason));
+
+            @Override
+            public void onDisconnected(String reason) {
+                Platform.runLater(() ->
+                        setStatus("Disconnected from server: " + reason)
+                );
             }
         };
 
@@ -104,8 +108,16 @@ public class CameraPreviewApp extends Application {
             signUpBtn.setDisable(true);
             chatBtn.setDisable(false);
         };
-        loginBtn.setOnAction(e -> authenticate(false, username.getText(), password.getText(), callEvents, afterLogin));
-        signUpBtn.setOnAction(e -> authenticate(true, username.getText(), password.getText(), callEvents, afterLogin));
+
+        loginBtn.setOnAction(e ->
+                authenticate(false, username.getText(), password.getText(),
+                        callEvents, afterLogin)
+        );
+
+        signUpBtn.setOnAction(e ->
+                authenticate(true, username.getText(), password.getText(),
+                        callEvents, afterLogin)
+        );
 
         startBtn.setOnAction(e -> {
             setStatus("Starting camera...");
@@ -129,7 +141,7 @@ public class CameraPreviewApp extends Application {
             setStatus("Looking for a new partner...");
         });
 
-        chatBtn.setOnAction(e-> openChatWindow());
+        chatBtn.setOnAction(e -> openChatWindow());
 
         HBox loginRow = new HBox(10, username, password, loginBtn, signUpBtn);
         HBox videos = new HBox(10, labeled("", myView), labeled("", partnerView));
@@ -140,7 +152,7 @@ public class CameraPreviewApp extends Application {
         VBox root = new VBox(10, loginRow, videos, callRow);
         root.setPadding(new Insets(10));
 
-        // loading background image
+        // Loading main application background image
         Image backgroundImage = new Image(
                 getClass().getResource("/images/background.png").toExternalForm()
         );
@@ -150,9 +162,7 @@ public class CameraPreviewApp extends Application {
                 BackgroundRepeat.NO_REPEAT,
                 BackgroundRepeat.NO_REPEAT,
                 BackgroundPosition.CENTER,
-                new BackgroundSize(
-                        100, 100, true, true, false, true
-                )
+                new BackgroundSize(100, 100, true, true, false, true)
         );
 
         root.setBackground(new Background(bg));
@@ -174,15 +184,20 @@ public class CameraPreviewApp extends Application {
                 client.connect(user.id(), callEvents);
                 Platform.runLater(() -> {
                     afterLogin.run();
-                    setStatus("Logged in as " + user.displayName() + ". Start your camera and find a partner");
+                    setStatus("Logged in as " + user.displayName()
+                            + ". Start your camera and find a partner");
                 });
             } catch (Exception ex) {
-                Platform.runLater(() -> setStatus("Error: " + ex.getMessage()));
+                Platform.runLater(() ->
+                        setStatus("Error: " + ex.getMessage())
+                );
             }
         });
     }
 
-    private void setStatus(String text) { status.setText(text); }
+    private void setStatus(String text) {
+        status.setText(text);
+    }
 
     private static ImageView videoView() {
         ImageView view = new ImageView();
@@ -206,9 +221,15 @@ public class CameraPreviewApp extends Application {
 
     private void openChatWindow() {
 
-        Stage chatStage = new Stage();
+        // Prevent opening multiple chat windows
+        if (chatStage != null && chatStage.isShowing()) {
+            chatStage.toFront();
+            return;
+        }
 
-        Label title = new Label("Chat");
+        chatStage = new Stage();
+
+        Label title = new Label("");
         title.setStyle("-fx-font-weight: bold; -fx-font-size: 18px;");
 
         TextArea chatMessages = new TextArea();
@@ -218,8 +239,13 @@ public class CameraPreviewApp extends Application {
 
         TextField messageInput = new TextField();
         messageInput.setPromptText("Type a message...");
+        messageInput.setStyle(
+                "-fx-background-color: transparent;" +
+                        "-fx-border-color: transparent;"
+        );
 
         Button sendBtn = new Button("Send");
+        sendBtn.setOpacity(0);
 
         HBox messageRow = new HBox(10, messageInput, sendBtn);
 
@@ -230,6 +256,21 @@ public class CameraPreviewApp extends Application {
         );
 
         chatLayout.setPadding(new Insets(15));
+
+        // loading chat window background image
+        Image chatBackground = new Image(
+                getClass().getResource("/images/chat_screen.png").toExternalForm()
+        );
+
+        BackgroundImage chatBg = new BackgroundImage(
+                chatBackground,
+                BackgroundRepeat.NO_REPEAT,
+                BackgroundRepeat.NO_REPEAT,
+                BackgroundPosition.CENTER,
+                new BackgroundSize(100, 100, true, true, false, true)
+        );
+
+        chatLayout.setBackground(new Background(chatBg));
 
         Scene chatScene = new Scene(chatLayout, 400, 500);
 
