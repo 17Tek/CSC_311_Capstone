@@ -54,6 +54,7 @@ public class CameraPreviewApp extends Application {
         stopBtn.setOpacity(0);
         findBtn.setOpacity(0);
         nextBtn.setOpacity(0);
+        chatBtn.setOpacity(0);
 
         // Text field backgrounds and borders transparent
         username.setStyle(
