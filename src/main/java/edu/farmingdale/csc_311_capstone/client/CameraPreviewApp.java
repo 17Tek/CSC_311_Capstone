@@ -32,7 +32,7 @@ import java.io.ByteArrayInputStream;
 
 public class CameraPreviewApp extends Application {
 
-    private static final String SERVER = "http://localhost:8080";
+    private static final String SERVER = System.getProperty("server", "http://localhost:8080");
 
     private final CameraService camera = new JavaCvCameraService();
     private final CallClient client = new CallClient(SERVER);
