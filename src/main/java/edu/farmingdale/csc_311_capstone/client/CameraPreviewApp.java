@@ -20,7 +20,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.scene.Group;
-import javafx.beans.binding.Bindings;
+import edu.farmingdale.csc_311_capstone.client.audio.AudioManager;
 
 //for background image
 import javafx.scene.layout.*;
@@ -38,6 +38,7 @@ public class CameraPreviewApp extends Application {
 
     private final CameraService camera = new JavaCvCameraService();
     private final CallClient client = new CallClient(SERVER);
+    private final AudioManager audio = new AudioManager();
 
     private final Label status = new Label("Log in or sign up to start");
 
@@ -61,6 +62,9 @@ public class CameraPreviewApp extends Application {
         Button stopBtn = new Button("Stop camera");
         Button findBtn = new Button("Find partner");
         Button nextBtn = new Button("Next");
+        Button muteBtn = new Button("Unmute Mic");
+        muteBtn.setDisable(true);
+        audio.setMuted(true);
 
         // buttons are transparent
         loginBtn.setOpacity(0);
@@ -85,11 +89,28 @@ public class CameraPreviewApp extends Application {
         nextBtn.setDisable(true);
 
         CallClient.Listener callEvents = new CallClient.Listener() {
-            @Override public void onMatched(String partnerName) {
-                Platform.runLater(() -> setStatus("Talking to " + partnerName));
-            }
-            @Override public void onPartnerLeft() {
+            @Override
+            public void onMatched(String partnerName) {
                 Platform.runLater(() -> {
+                    setStatus("Talking to " + partnerName);
+
+                    try {
+                        audio.setMuted(true);
+                        audio.start(client::sendAudio);
+                        muteBtn.setText("Unmute Mic");
+                        muteBtn.setDisable(false);
+                    } catch (Exception ex) {
+                        setStatus("Audio error: " + ex.getMessage());
+                    }
+                });
+            }
+            @Override
+            public void onPartnerLeft() {
+                Platform.runLater(() -> {
+                    audio.stop();
+                    audio.setMuted(true);
+                    muteBtn.setDisable(true);
+                    muteBtn.setText("Unmute Mic");
                     partnerView.setImage(null);
                     setStatus("Partner left. Press Find partner or Next");
                 });
@@ -98,8 +119,20 @@ public class CameraPreviewApp extends Application {
                 Image image = new Image(new ByteArrayInputStream(jpeg));
                 Platform.runLater(() -> partnerView.setImage(image));
             }
-            @Override public void onDisconnected(String reason) {
-                Platform.runLater(() -> setStatus("Disconnected from server: " + reason));
+            @Override
+            public void onPartnerAudio(byte[] audioBytes) {
+                audio.receiveAudio(audioBytes);
+            }
+            @Override
+            public void onDisconnected(String reason) {
+                Platform.runLater(() -> {
+                    audio.stop();
+                    audio.setMuted(true);
+                    muteBtn.setDisable(true);
+                    muteBtn.setText("Unmute Mic");
+
+                    setStatus("Disconnected from server: " + reason);
+                });
             }
         };
 
@@ -128,7 +161,18 @@ public class CameraPreviewApp extends Application {
             client.findPartner();
             setStatus("Looking for a partner...");
         });
+        muteBtn.setOnAction(e -> {
+            boolean muted = !audio.isMuted();
+            audio.setMuted(muted);
+
+            muteBtn.setText(muted ? "Unmute Mic" : "Mute Mic");
+        });
         nextBtn.setOnAction(e -> {
+            audio.stop();
+            audio.setMuted(true);
+            muteBtn.setDisable(true);
+            muteBtn.setText("Unmute Mic");
+
             partnerView.setImage(null);
             client.next();
             setStatus("Looking for a new partner...");
@@ -136,7 +180,7 @@ public class CameraPreviewApp extends Application {
 
         HBox loginRow = new HBox(10, username, password, loginBtn, signUpBtn);
         HBox videos = new HBox(10, labeled("", myView), labeled("", partnerView));
-        HBox callRow = new HBox(10, startBtn, stopBtn, findBtn, nextBtn, status);
+        HBox callRow = new HBox(10, startBtn, stopBtn, findBtn, nextBtn, status, muteBtn);
         loginRow.setAlignment(Pos.CENTER_LEFT);
         callRow.setAlignment(Pos.CENTER_LEFT);
 
@@ -228,6 +272,7 @@ public class CameraPreviewApp extends Application {
 
     @Override
     public void stop() {
+        audio.stop();
         camera.stop();
         client.disconnect();
     }

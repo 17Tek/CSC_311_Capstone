@@ -24,6 +24,8 @@ public class CallClient {
         void onPartnerLeft();
         void onPartnerFrame(byte[] jpeg);
         void onDisconnected(String reason);
+
+        default void onPartnerAudio(byte[] audio) {}
     }
 
     public record LoggedInUser(long id, String displayName) { }
@@ -85,6 +87,17 @@ public class CallClient {
         if (!isConnected() || !lastSend.isDone()) return;
         lastSend = socket.sendBinary(ByteBuffer.wrap(jpeg), true);
     }
+    public synchronized void sendAudio(byte[] audio) {
+        if (!isConnected() || !lastSend.isDone()) return;
+
+        ByteBuffer packet = ByteBuffer.allocate(audio.length + 1);
+
+        packet.put((byte) 0x01);
+        packet.put(audio);
+        packet.flip();
+
+        lastSend = socket.sendBinary(packet, true);
+    }
 
     private synchronized void sendText(String message) {
         if (!isConnected()) return;
@@ -104,18 +117,40 @@ public class CallClient {
 
         SocketListener(Listener listener) { this.listener = listener; }
 
+
         @Override
-        public CompletionStage<?> onBinary(WebSocket ws, ByteBuffer data, boolean last) {
+        public CompletionStage<?> onBinary(
+                WebSocket ws, ByteBuffer data, boolean last) {
+
             byte[] chunk = new byte[data.remaining()];
             data.get(chunk);
             frameBuffer.writeBytes(chunk);
+
             if (last) {
-                listener.onPartnerFrame(frameBuffer.toByteArray());
+                byte[] packet = frameBuffer.toByteArray();
                 frameBuffer.reset();
+
+                if (packet.length > 1 && packet[0] == 0x01) {
+
+                    // Audio packet: remove the identification byte.
+                    byte[] audio = java.util.Arrays.copyOfRange(
+                            packet, 1, packet.length);
+
+                    listener.onPartnerAudio(audio);
+
+                } else if (packet.length > 1
+                        && packet[0] == (byte) 0xFF
+                        && packet[1] == (byte) 0xD8) {
+
+                    // Existing JPEG camera frame.
+                    listener.onPartnerFrame(packet);
+                }
             }
+
             ws.request(1);
             return null;
         }
+
 
         @Override
         public CompletionStage<?> onText(WebSocket ws, CharSequence data, boolean last) {
