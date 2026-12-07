@@ -11,15 +11,20 @@ import org.springframework.web.socket.handler.AbstractWebSocketHandler;
 import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
 import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator.OverflowStrategy;
 import org.springframework.web.util.UriComponentsBuilder;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-// Text messages: join, next, leave. Anything else gets forwarded to the partner.
-// Binary messages are camera frames and also get forwarded.
+// Text messages: join, next, leave, chat. Unknown types are ignored, so a client
+// can't send fake server messages (like "matched") to its partner.
+// Binary messages are camera frames and get forwarded to the partner.
 @Component
 public class SignalingHandler extends AbstractWebSocketHandler {
+
+    static final int MAX_CHAT_LENGTH = 500;
 
     private final MatchmakingService matchmaking;
     private final UserService userService;
@@ -56,19 +61,35 @@ public class SignalingHandler extends AbstractWebSocketHandler {
         WebSocketSession session = sessions.get(raw.getId());
         if (session == null) return;
 
-        String type = json.readTree(message.getPayload()).path("type").asString();
-        switch (type) {
+        JsonNode msg;
+        try {
+            msg = json.readTree(message.getPayload());
+        } catch (JacksonException e) {
+            return; // not valid JSON, ignore it
+        }
+
+        switch (msg.path("type").asString()) {
             case "join" -> matchmaking.joinQueue(session);
             case "next" -> {
                 matchmaking.endCall(session);
                 matchmaking.joinQueue(session);
             }
             case "leave" -> matchmaking.leave(session);
-            default -> {
-                WebSocketSession partner = matchmaking.getPartner(session);
-                if (partner != null) MatchmakingService.send(partner, message);
-            }
+            case "chat" -> relayChat(session, msg.path("text"));
+            default -> { } // unknown type, ignore
         }
+    }
+
+    // Builds a fresh message instead of forwarding the client's JSON as-is
+    private void relayChat(WebSocketSession session, JsonNode textNode) {
+        WebSocketSession partner = matchmaking.getPartner(session);
+        if (partner == null || !textNode.isString()) return;
+
+        String text = textNode.asString().strip();
+        if (text.isEmpty()) return;
+        if (text.length() > MAX_CHAT_LENGTH) text = text.substring(0, MAX_CHAT_LENGTH);
+
+        MatchmakingService.send(partner, json.writeValueAsString(Map.of("type", "chat", "text", text)));
     }
 
     @Override

@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketMessage;
 import org.springframework.web.socket.WebSocketSession;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.util.Map;
@@ -16,6 +17,8 @@ import java.util.concurrent.LinkedBlockingDeque;
 // Pairs up waiting users. A background thread pulls two people off the queue at a time.
 @Service
 public class MatchmakingService {
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final BlockingDeque<WebSocketSession> waiting = new LinkedBlockingDeque<>();
     private final Map<String, WebSocketSession> partners = new ConcurrentHashMap<>(); // session id -> partner session
@@ -54,8 +57,9 @@ public class MatchmakingService {
     private void pair(WebSocketSession a, WebSocketSession b) {
         partners.put(a.getId(), b);
         partners.put(b.getId(), a);
-        send(a, "{\"type\":\"matched\",\"partnerName\":\"" + nameOf(b) + "\"}");
-        send(b, "{\"type\":\"matched\",\"partnerName\":\"" + nameOf(a) + "\"}");
+        // JsonMapper escapes the names, so quotes or backslashes can't break the message
+        send(a, JSON.writeValueAsString(Map.of("type", "matched", "partnerName", nameOf(b))));
+        send(b, JSON.writeValueAsString(Map.of("type", "matched", "partnerName", nameOf(a))));
     }
 
     public void joinQueue(WebSocketSession session) {
@@ -98,6 +102,6 @@ public class MatchmakingService {
     }
 
     private static String nameOf(WebSocketSession session) {
-        return String.valueOf(session.getAttributes().get("displayName")).replace("\"", "");
+        return String.valueOf(session.getAttributes().get("displayName"));
     }
 }
