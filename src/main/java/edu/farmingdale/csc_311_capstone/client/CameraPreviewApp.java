@@ -17,7 +17,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.scene.Group;
-import javafx.beans.binding.Bindings;
+import edu.farmingdale.csc_311_capstone.client.audio.AudioManager;
 
 //for background image
 import javafx.scene.layout.*;
@@ -36,6 +36,7 @@ public class CameraPreviewApp extends Application {
 
     private final CameraService camera = new JavaCvCameraService();
     private final CallClient client = new CallClient(SERVER);
+    private final AudioManager audio = new AudioManager();
 
     private final Label status = new Label("Log in or sign up to start");
 
@@ -74,6 +75,9 @@ public class CameraPreviewApp extends Application {
         Button findBtn = new Button("Find partner");
         Button nextBtn = new Button("Next");
         Button chatBtn = new Button("Chat");
+        Button muteBtn = new Button("Unmute Mic");
+        muteBtn.setDisable(true);
+        audio.setMuted(true);
 
         // Transparent buttons
         loginBtn.setOpacity(0);
@@ -124,6 +128,14 @@ public class CameraPreviewApp extends Application {
                     updateChatControls();
 
                     setStatus("Talking to " + name);
+                    try {
+                        audio.setMuted(true);
+                        audio.start(client::sendAudio);
+                        muteBtn.setText("Unmute Mic");
+                        muteBtn.setDisable(false);
+                    } catch (Exception ex) {
+                        setStatus("Audio error: " + ex.getMessage());
+                    }
                 });
             }
 
@@ -131,6 +143,10 @@ public class CameraPreviewApp extends Application {
             public void onPartnerLeft() {
 
                 Platform.runLater(() -> {
+                    audio.stop();
+                    audio.setMuted(true);
+                    muteBtn.setDisable(true);
+                    muteBtn.setText("Unmute Mic");
 
                     chatActive = false;
 
@@ -154,28 +170,26 @@ public class CameraPreviewApp extends Application {
                         addChatMessage(partnerName, text)
                 );
             }
-
             @Override
             public void onPartnerFrame(byte[] jpeg) {
+                Image image = new Image(new ByteArrayInputStream(jpeg));
+                Platform.runLater(() -> partnerView.setImage(image));
+            }
 
-                Image image = new Image(
-                        new ByteArrayInputStream(jpeg)
-                );
-
-                Platform.runLater(() ->
-                        partnerView.setImage(image)
-                );
+            @Override
+            public void onPartnerAudio(byte[] audioBytes) {
+                audio.receiveAudio(audioBytes);
             }
 
             @Override
             public void onDisconnected(String reason) {
-
                 Platform.runLater(() -> {
-
                     chatActive = false;
-
                     updateChatControls();
-
+                    audio.stop();
+                    audio.setMuted(true);
+                    muteBtn.setDisable(true);
+                    muteBtn.setText("Unmute Mic");
                     setStatus("Disconnected from server: " + reason);
                 });
             }
@@ -242,10 +256,20 @@ public class CameraPreviewApp extends Application {
 
             setStatus("Looking for a partner...");
         });
+        muteBtn.setOnAction(e -> {
+            boolean muted = !audio.isMuted();
+            audio.setMuted(muted);
 
+            muteBtn.setText(muted ? "Unmute Mic" : "Mute Mic");
+        });
         nextBtn.setOnAction(e -> {
 
             chatActive = false;
+
+            audio.stop();
+            audio.setMuted(true);
+            muteBtn.setDisable(true);
+            muteBtn.setText("Unmute Mic");
 
             partnerView.setImage(null);
 
@@ -284,6 +308,7 @@ public class CameraPreviewApp extends Application {
                 findBtn,
                 nextBtn,
                 chatBtn,
+                muteBtn,
                 status
         );
 
@@ -603,6 +628,7 @@ public class CameraPreviewApp extends Application {
             chatStage.close();
         }
 
+        audio.stop();
         camera.stop();
         client.disconnect();
     }
