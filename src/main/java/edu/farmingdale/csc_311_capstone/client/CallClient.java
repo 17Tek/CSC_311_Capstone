@@ -1,5 +1,6 @@
 package edu.farmingdale.csc_311_capstone.client;
 
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -22,11 +23,15 @@ public class CallClient {
     public interface Listener {
         void onMatched(String partnerName);
         void onPartnerLeft();
+        void onChat(String text);
         void onPartnerFrame(byte[] jpeg);
         void onDisconnected(String reason);
     }
 
     public record LoggedInUser(long id, String displayName) { }
+
+    // The server cuts off anything longer than this
+    public static final int MAX_CHAT_LENGTH = 500;
 
     private final String serverUrl;
     private final HttpClient http = HttpClient.newHttpClient();
@@ -80,6 +85,11 @@ public class CallClient {
     public void next()        { sendText("{\"type\":\"next\"}"); }
     public void leave()       { sendText("{\"type\":\"leave\"}"); }
 
+    // JsonMapper escapes quotes etc. so any text is safe to send
+    public void sendChat(String text) {
+        sendText(json.writeValueAsString(Map.of("type", "chat", "text", text)));
+    }
+
     // Skip the frame if the last one is still sending, so we don't fall behind
     public synchronized void sendFrame(byte[] jpeg) {
         if (!isConnected() || !lastSend.isDone()) return;
@@ -121,12 +131,19 @@ public class CallClient {
         public CompletionStage<?> onText(WebSocket ws, CharSequence data, boolean last) {
             textBuffer.append(data);
             if (last) {
-                JsonNode msg = json.readTree(textBuffer.toString());
+                String text = textBuffer.toString();
                 textBuffer.setLength(0);
-                switch (msg.path("type").asString()) {
-                    case "matched" -> listener.onMatched(msg.path("partnerName").asString());
-                    case "partner_left" -> listener.onPartnerLeft();
-                    default -> { }
+                try {
+                    JsonNode msg = json.readTree(text);
+                    switch (msg.path("type").asString()) {
+                        case "matched" -> listener.onMatched(msg.path("partnerName").asString());
+                        case "partner_left" -> listener.onPartnerLeft();
+                        case "chat" -> listener.onChat(msg.path("text").asString());
+                        default -> { }
+                    }
+                } catch (JacksonException e) {
+                    // a bad message shouldn't kill the connection, just skip it
+                    System.err.println("Ignoring bad message from server: " + e.getMessage());
                 }
             }
             ws.request(1);
