@@ -2,8 +2,10 @@ package edu.farmingdale.csc_311_capstone.client;
 
 import edu.farmingdale.csc_311_capstone.client.camera.CameraService;
 import edu.farmingdale.csc_311_capstone.client.camera.JavaCvCameraService;
+import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -15,7 +17,10 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
+import javafx.scene.Group;
+import javafx.beans.binding.Bindings;
 
 //for background image
 import javafx.scene.layout.*;
@@ -23,6 +28,7 @@ import javafx.scene.layout.BackgroundImage;
 import javafx.scene.layout.BackgroundPosition;
 import javafx.scene.layout.BackgroundRepeat;
 import javafx.scene.layout.BackgroundSize;
+import javafx.util.Duration;
 
 import java.io.ByteArrayInputStream;
 
@@ -155,8 +161,33 @@ public class CameraPreviewApp extends Application {
         root.setBackground(new Background(bg));
 
         stage.setTitle("Video Chat");
-        stage.setScene(new Scene(root));
+
+// Wrap the layout so it can be scaled as one piece
+        StackPane wrapper = new StackPane(new Group(root));
+        wrapper.setStyle("-fx-background-color: linear-gradient(to right, #f07db5, #f7d774);"); //follows images color scheme
+        Scene scene = new Scene(wrapper);
+        stage.setScene(scene);
         stage.show();
+
+// Remember the size the window opened at, then scale everything evenly from there
+        double baseW = scene.getWidth();
+        double baseH = scene.getHeight();
+        root.scaleXProperty().bind(Bindings.min(
+                scene.widthProperty().divide(baseW),
+                scene.heightProperty().divide(baseH)));
+        root.scaleYProperty().bind(root.scaleXProperty());
+        double dw = stage.getWidth() - baseW;
+        double dh = stage.getHeight() - baseH;
+        PauseTransition snap = new PauseTransition(Duration.millis(300));
+        snap.setOnFinished(e -> {
+            if (stage.isMaximized() || stage.isFullScreen()) return;
+            double maxH = Screen.getPrimary().getVisualBounds().getHeight();
+            double h = (stage.getWidth() - dw) * baseH / baseW + dh;
+            stage.setHeight(Math.min(h, maxH));
+        });
+        // Allows application to snap back to ratio after resizing window
+        stage.widthProperty().addListener((o, a, b) -> snap.playFromStart());
+        stage.heightProperty().addListener((o, a, b) -> snap.playFromStart());
     }
 
     // Runs on a background thread so the window doesn't freeze
