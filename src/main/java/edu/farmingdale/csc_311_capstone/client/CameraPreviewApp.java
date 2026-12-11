@@ -62,9 +62,11 @@ public class CameraPreviewApp extends Application {
         Button stopBtn = new Button("Stop camera");
         Button findBtn = new Button("Find partner");
         Button nextBtn = new Button("Next");
-        Button muteBtn = new Button("Unmute Mic");
+        Button muteBtn = new Button();
         muteBtn.setDisable(true);
         audio.setMuted(true);
+
+        updateMicButton(muteBtn);
 
         // buttons are transparent
         loginBtn.setOpacity(0);
@@ -97,7 +99,7 @@ public class CameraPreviewApp extends Application {
                     try {
                         audio.setMuted(true);
                         audio.start(client::sendAudio);
-                        muteBtn.setText("Unmute Mic");
+                        updateMicButton(muteBtn);
                         muteBtn.setDisable(false);
                     } catch (Exception ex) {
                         setStatus("Audio error: " + ex.getMessage());
@@ -110,7 +112,7 @@ public class CameraPreviewApp extends Application {
                     audio.stop();
                     audio.setMuted(true);
                     muteBtn.setDisable(true);
-                    muteBtn.setText("Unmute Mic");
+                    updateMicButton(muteBtn);
                     partnerView.setImage(null);
                     setStatus("Partner left. Press Find partner or Next");
                 });
@@ -129,7 +131,7 @@ public class CameraPreviewApp extends Application {
                     audio.stop();
                     audio.setMuted(true);
                     muteBtn.setDisable(true);
-                    muteBtn.setText("Unmute Mic");
+                    updateMicButton(muteBtn);
 
                     setStatus("Disconnected from server: " + reason);
                 });
@@ -165,13 +167,13 @@ public class CameraPreviewApp extends Application {
             boolean muted = !audio.isMuted();
             audio.setMuted(muted);
 
-            muteBtn.setText(muted ? "Unmute Mic" : "Mute Mic");
+            updateMicButton(muteBtn);
         });
         nextBtn.setOnAction(e -> {
             audio.stop();
             audio.setMuted(true);
             muteBtn.setDisable(true);
-            muteBtn.setText("Unmute Mic");
+            updateMicButton(muteBtn);
 
             partnerView.setImage(null);
             client.next();
@@ -255,6 +257,34 @@ public class CameraPreviewApp extends Application {
     }
 
     private void setStatus(String text) { status.setText(text); }
+    private void updateMicButton(Button button) {
+        boolean muted = audio.isMuted();
+
+        String color = muted ? "#E65B58" : "#66BC53";
+        String shadow = muted ? "#A42E30" : "#347B31";
+
+        button.setText(muted ? "MIC OFF" : "MIC ON");
+
+        button.setStyle(
+                "-fx-background-color: " + color + ";" +
+                        "-fx-background-radius: 4;" +
+                        "-fx-border-color: #202020;" +
+                        "-fx-border-width: 3;" +
+                        "-fx-border-radius: 4;" +
+                        "-fx-font-family: 'Monospaced';" +
+                        "-fx-font-size: 11px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: #202020;" +
+                        "-fx-padding: 4 10 4 10;" +
+                        "-fx-effect: dropshadow(gaussian, " +
+                        shadow + ", 0, 1, 0, 3);" +
+                        "-fx-cursor: hand;"
+        );
+
+        button.setTooltip(new javafx.scene.control.Tooltip(
+                muted ? "Unmute microphone" : "Mute microphone"
+        ));
+    }
 
     private static ImageView videoView() {
         ImageView view = new ImageView();
