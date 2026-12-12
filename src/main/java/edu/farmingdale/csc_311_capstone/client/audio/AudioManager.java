@@ -49,4 +49,9 @@ public class AudioManager {
     public boolean isRunning() {
         return running;
     }
+    // New microphone volume method
+    public double getAudioLevel() {
+        return capture.getAudioLevel();
+    }
+
 }

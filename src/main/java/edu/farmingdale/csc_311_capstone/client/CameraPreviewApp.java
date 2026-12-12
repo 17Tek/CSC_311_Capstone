@@ -3,6 +3,9 @@ package edu.farmingdale.csc_311_capstone.client;
 import edu.farmingdale.csc_311_capstone.client.camera.CameraService;
 import edu.farmingdale.csc_311_capstone.client.camera.JavaCvCameraService;
 import javafx.animation.PauseTransition;
+import javafx.animation.AnimationTimer;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.paint.Color;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
@@ -182,7 +185,54 @@ public class CameraPreviewApp extends Application {
 
         HBox loginRow = new HBox(10, username, password, loginBtn, signUpBtn);
         HBox videos = new HBox(10, labeled("", myView), labeled("", partnerView));
-        HBox callRow = new HBox(10, startBtn, stopBtn, findBtn, nextBtn, status, muteBtn);
+        HBox micMeter = new HBox(3);
+        micMeter.setAlignment(Pos.CENTER);
+        micMeter.setStyle(
+                "-fx-background-color: #202020;" +
+                        "-fx-padding: 4;" +
+                        "-fx-border-color: black;" +
+                        "-fx-border-width: 2;"
+        );
+
+        Rectangle[] bars = new Rectangle[12];
+
+        for (int i = 0; i < bars.length; i++) {
+            bars[i] = new Rectangle(5, 16);
+            bars[i].setFill(Color.web("#444444"));
+            micMeter.getChildren().add(bars[i]);
+        }
+
+        AnimationTimer meterTimer = new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                double level = audio.getAudioLevel();
+                int activeBars = (int) Math.ceil(level * bars.length);
+
+                for (int i = 0; i < bars.length; i++) {
+                    if (i >= activeBars) {
+                        bars[i].setFill(Color.web("#444444"));
+                    } else if (i < 7) {
+                        bars[i].setFill(Color.web("#66BC53"));
+                    } else if (i < 10) {
+                        bars[i].setFill(Color.web("#F7D774"));
+                    } else {
+                        bars[i].setFill(Color.web("#E65B58"));
+                    }
+                }
+            }
+        };
+
+        meterTimer.start();
+
+        stage.addEventHandler(
+                javafx.stage.WindowEvent.WINDOW_HIDDEN,
+                e -> meterTimer.stop()
+        );
+
+        HBox callRow = new HBox(
+                10, startBtn, stopBtn, findBtn,
+                nextBtn, status, muteBtn, micMeter
+        );
         loginRow.setAlignment(Pos.CENTER_LEFT);
         callRow.setAlignment(Pos.CENTER_LEFT);
 

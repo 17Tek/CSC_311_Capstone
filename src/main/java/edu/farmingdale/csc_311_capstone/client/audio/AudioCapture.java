@@ -14,6 +14,7 @@ public class AudioCapture {
 
     private volatile boolean running;
     private volatile boolean muted;
+    private volatile double audioLevel = 0.0;
     private TargetDataLine microphone;
     private Thread captureThread;
 
@@ -36,7 +37,10 @@ public class AudioCapture {
                 int bytesRead = line.read(buffer, 0, buffer.length);
 
                 if (running && bytesRead > 0 && !muted) {
+                    audioLevel = calculateLevel(buffer, bytesRead);
                     onAudio.accept(Arrays.copyOf(buffer, bytesRead));
+                } else {
+                    audioLevel = 0.0;
                 }
             }
         }, "audio-capture");
@@ -47,6 +51,7 @@ public class AudioCapture {
 
     public synchronized void stop() {
         running = false;
+        audioLevel = 0.0;
 
         if (microphone != null) {
             microphone.stop();
@@ -67,6 +72,10 @@ public class AudioCapture {
 
     public void setMuted(boolean muted) {
         this.muted = muted;
+
+        if (muted) {
+            audioLevel = 0.0;
+        }
     }
 
     public boolean isMuted() {
@@ -75,5 +84,29 @@ public class AudioCapture {
 
     public boolean isRunning() {
         return running;
+    }
+    private double calculateLevel(byte[] buffer, int length) {
+        double sum = 0;
+        int samples = length / 2;
+
+        if (samples == 0) return 0.0;
+
+        for (int i = 0; i < samples * 2; i += 2) {
+            short sample = (short) (
+                    (buffer[i] & 0xFF) |
+                            (buffer[i + 1] << 8)
+            );
+
+            double normalized = sample / 32768.0;
+            sum += normalized * normalized;
+        }
+
+        double rms = Math.sqrt(sum / samples);
+
+        return Math.min(1.0, rms * 5);
+    }
+
+    public double getAudioLevel() {
+        return muted || !running ? 0.0 : audioLevel;
     }
 }
