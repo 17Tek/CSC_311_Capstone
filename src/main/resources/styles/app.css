@@ -1,0 +1,122 @@
+/* Styles for the video chat windows. Colours come from background.png and chat_screen.png. */
+
+/* text fields drawn on the pixel-art boxes */
+.pixel-field {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: #1f1b24;
+    -fx-prompt-text-fill: #a39c90;
+    -fx-highlight-fill: #f9a8d0;       /* selected text: pink instead of the default blue */
+    -fx-highlight-text-fill: #1f1b24;
+    -fx-font-size: 13px;
+}
+.pixel-field:disabled {
+    -fx-opacity: 0.6;
+}
+
+/* main window: status text and mic button in the long white box */
+.info-status {
+    -fx-text-fill: #2b2530;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+}
+
+/* the mic button has no drawing, so it's drawn here in the same chunky pixel style */
+.mic-chip {
+    -fx-background-color: #2b2530, #f4f1ea;   /* dark outline, cream inside */
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 6, 4;
+    -fx-text-fill: #2b2530;
+    -fx-font-weight: bold;
+    -fx-font-size: 11px;
+    -fx-alignment: center;
+    -fx-pref-width: 98;
+    -fx-pref-height: 25;
+}
+.mic-chip.mic-live {
+    -fx-background-color: #2b2530, #f07db5;   /* pink while the mic is on */
+    -fx-text-fill: white;
+}
+
+/* little pink count on the chat bubble when messages arrive while the chat is closed */
+.unread-badge {
+    -fx-background-color: #2b2530, #f07db5;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 10, 8;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 10px;
+    -fx-alignment: center;
+    -fx-min-width: 18;
+    -fx-min-height: 18;
+    -fx-padding: 0 4 0 4;
+}
+
+/* see-through dark panels over the video */
+.glass-panel {
+    -fx-background-color: rgba(20, 14, 24, 0.62);
+    -fx-background-radius: 8;
+    -fx-padding: 6 8 6 8;
+}
+
+.searching-pill {
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-padding: 8 14 8 14;
+}
+
+.partner-tag {
+    -fx-text-fill: #f9a8d0;
+    -fx-font-weight: bold;
+    -fx-padding: 3 9 3 9;
+}
+
+/* chat window (the Game Boy screen) */
+.chat-title {
+    -fx-text-fill: #2b2530;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+}
+
+.lcd-log,
+.lcd-log > .virtual-flow > .clipped-container > .sheet {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.lcd-log .list-cell {
+    -fx-background-color: transparent;
+    -fx-padding: 2 6 2 6;
+    -fx-text-fill: #10180a;            /* dark "LCD" text on the green screen */
+    -fx-font-size: 13px;
+}
+.lcd-log .list-cell.lcd-me     { -fx-text-fill: #10180a; -fx-font-weight: bold; }
+.lcd-log .list-cell.lcd-them   { -fx-text-fill: #10180a; }
+.lcd-log .list-cell.lcd-system { -fx-text-fill: #2f3d06; -fx-font-style: italic; -fx-font-size: 12px; }
+
+/* thin dark scrollbar instead of the default grey one */
+.lcd-log .scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-pref-width: 6;
+    -fx-padding: 0;
+}
+.lcd-log .scroll-bar .track {
+    -fx-background-color: transparent;
+}
+.lcd-log .scroll-bar .thumb {
+    -fx-background-color: rgba(16, 24, 10, 0.45);
+    -fx-background-radius: 3;
+}
+.lcd-log .scroll-bar .increment-button,
+.lcd-log .scroll-bar .decrement-button {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+.lcd-log .scroll-bar .increment-arrow,
+.lcd-log .scroll-bar .decrement-arrow {
+    -fx-padding: 0;
+}
+.lcd-log .corner {
+    -fx-background-color: transparent;
+}
